@@ -269,6 +269,8 @@
   .it-main{min-width:0}
   .it-name{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .it-sub{font-size:12px;color:var(--ink-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:1px}
+  .it-note{display:inline-block;max-width:100%;box-sizing:border-box;margin-top:5px;padding:2px 8px;border-radius:6px;background:var(--hover);color:var(--ink-2);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:top}
+  .it-note::before{content:'📝 ';font-size:11px}
   .it-amt{text-align:right;font-weight:650;font-variant-numeric:tabular-nums;white-space:nowrap}
   .it-amt .tbd{color:var(--ink-3);font-weight:400}
   .st{font-size:12px;font-weight:600;white-space:nowrap}
@@ -930,10 +932,10 @@ function itemHTML(r, K, showYr){
     : late ? `<span class="st late">逾期 ${age} 天</span>`
     : `<span class="st wait">${K.sno}${age != null ? ` ${age} 天` : ''}</span>`;
   const sub = [r.person, r.shootDate ? `${md(r.shootDate)} 拍攝` : '', r.done && r.paidDate ? `${md(r.paidDate)} ${tab === 'income' ? '入帳' : '付款'}` : '',
-    showYr ? `${r.year} 年度` : '', r.note ? r.note.split('\n')[0] : ''].filter(Boolean).map(esc).join(' · ');
+    showYr ? `${r.year} 年度` : ''].filter(Boolean).map(esc).join(' · ');
   return `<div class="item" data-kind="${tab}" data-id="${r.id}">
     <div class="av" style="--h:${hue(r.name)}">${esc(initial(r.name))}</div>
-    <div class="it-main"><div class="it-name">${esc(r.name)}</div>${sub ? `<div class="it-sub">${sub}</div>` : ''}</div>
+    <div class="it-main"><div class="it-name">${esc(r.name)}</div>${sub ? `<div class="it-sub">${sub}</div>` : ''}${r.note ? `<div class="it-note" title="${esc(r.note)}">${esc(r.note.replace(/\s*\n\s*/g, '　'))}</div>` : ''}</div>
     <div class="it-amt">${r.amount == null ? '<span class="tbd">未定</span>' : fmt(r.amount)}</div>
     <div class="it-st">${st}</div>
     <div class="it-act">${r.done ? '' : `<button type="button" class="btn sm mark" data-quick="${r.id}">${K.smark}</button>`}</div>
