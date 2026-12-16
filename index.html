@@ -1020,7 +1020,8 @@ $('#saveBtn').onclick = () => {
   if (r) Object.assign(r, data); else { r = { id: uid(), ord: nextOrd(kind), ...data }; db[kind].push(r); }
   $('#dlg').close(); writeRec(kind, r); render(); toast('已儲存');
 };
-$('#form').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.tagName === 'INPUT') { e.preventDefault(); $('#saveBtn').click(); } });
+// 輸入框裡按 Enter（包括中文選字的 Enter）不送出、不關視窗；只有按按鈕才會儲存
+document.querySelectorAll('dialog form').forEach(f => f.addEventListener('keydown', e => { if (e.key === 'Enter' && /INPUT|SELECT/.test(e.target.tagName)) e.preventDefault(); }));
 $('#cancelBtn').onclick = () => $('#dlg').close();
 $('#delBtn').onclick = async () => {
   const { kind, id } = editing, r = db[kind].find(x => x.id === id); if (!r) return;
