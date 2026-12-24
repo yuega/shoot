@@ -400,6 +400,7 @@
         <hr>
         <button data-act="refresh">重新讀取表格</button>
         <button data-act="logout">登出這台裝置</button>
+        <div class="menu-sec" id="verTxt"></div>
       </div>
     </div>
     <input type="file" id="fileIn" accept=".json,.csv" class="hidden">
@@ -550,6 +551,7 @@
 </div>
 
 <script>
+const APP_VER = '20261224-02';   // 每次上傳新版都要往上加，開著的 App 才會自己更新
 const KEY = 'shoot-ledger-v1', THEME_KEY = 'shoot-ledger-theme', COL_KEY = 'shoot-ledger-cols';
 const LATE_DAYS = 60;
 const THEMES = [
@@ -1237,7 +1239,7 @@ $('#moreMenu').onclick = e => {
   if (a.startsWith('csv-')) { const k = a.slice(4); download(`${KINDS[k].title}_${$('#year').value === 'all' ? '全部' : $('#year').value}_${today()}.csv`, '﻿' + toCSV(k)); }
   if (a === 'backup') download(`記帳備份_${today()}.json`, JSON.stringify({ v:3, income: db.income, payable: db.payable }, null, 2));
   if (a === 'restore') $('#fileIn').click();
-  if (a === 'refresh') { lastPull = 0; pull(true); toast('重新讀取中…'); }
+  if (a === 'refresh') { lastPull = 0; pull(true); checkVersion(true); toast('重新讀取中…'); }
   if (a === 'logout') { ask('登出這台裝置？', '登出後要再輸入密碼才能看到資料。表格裡的資料不受影響。', '登出').then(y => { if (y) { sset(TOKEN_KEY, ''); needSetup(); } }); }
 };
 
@@ -1314,6 +1316,27 @@ $('#fileIn').onchange = async e => {
     }
   } catch (err) { toast('匯入失敗：' + err.message); }
 };
+
+/* ---------- 自動更新：GitHub 會讓瀏覽器把舊頁面存 10 分鐘，所以自己檢查 ---------- */
+$('#verTxt').textContent = '版本 ' + APP_VER;
+let verAt = 0;
+async function checkVersion(manual){
+  if (!manual && Date.now() - verAt < 60000) return;
+  verAt = Date.now();
+  try {
+    const res = await fetch(location.pathname, { cache: 'reload' }); if (!res.ok) return;
+    const v = (await res.text()).match(/const APP_VER = '([\d-]+)'/)?.[1];
+    if (!v || v <= APP_VER) return;
+    // 正在填資料或還在儲存時先不更新，下次再檢查
+    if (document.querySelector('dialog[open]') || pending || batch || bulkMsg || /INPUT|TEXTAREA/.test(document.activeElement.tagName)) { verAt = 0; return; }
+    if (sessionStorage.getItem('shoot-ledger-ver') === v) return;   // 同一版只試一次，避免一直重新載入
+    sessionStorage.setItem('shoot-ledger-ver', v);
+    location.reload();
+  } catch (e) {}
+}
+checkVersion();
+setInterval(() => { if (document.visibilityState === 'visible') checkVersion(); }, 60000);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkVersion(); });
 
 /* ---------- 啟動 ---------- */
 setTheme(sget(THEME_KEY) || (matchMedia('(prefers-color-scheme: dark)').matches ? 'night' : 'blue'));
