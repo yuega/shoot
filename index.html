@@ -271,6 +271,20 @@
   .it-sub{font-size:12px;color:var(--ink-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:1px}
   .it-note{display:inline-block;max-width:100%;box-sizing:border-box;margin-top:5px;padding:2px 8px;border-radius:6px;background:var(--hover);color:var(--ink-2);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:top}
   .it-note::before{content:'📝 ';font-size:11px}
+  .it-part{display:flex;align-items:center;gap:8px;margin-top:5px;font-size:12px;color:var(--ink-2);font-variant-numeric:tabular-nums}
+  .it-part .bar{flex:0 0 64px;height:5px;border-radius:3px;background:var(--s2);overflow:hidden}
+  .it-part .bar i{display:block;height:100%;background:var(--s1)}
+  .fgroup{grid-column:1/-1;display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--ink-2)}
+  .frow{display:flex;align-items:center;gap:8px}
+  .frow input{flex:1 1 0}
+  .frow .x{flex:none;width:34px;height:34px;border:0;background:none;color:var(--ink-3);cursor:pointer;font-size:16px;border-radius:8px}
+  .frow .x:hover{background:var(--hover);color:var(--crit)}
+  .fgroup .add{align-self:flex-start}
+  .fgroup .prog{font-size:13px;color:var(--ink);background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:7px 10px}
+  .fgroup .prog.bad{color:var(--crit)}
+  .fields label.check{flex-direction:row;align-items:center;gap:9px;font-size:14px;color:var(--ink);cursor:pointer;min-height:38px}
+  .fields label.check input{width:18px;height:18px;flex:none;margin:0;padding:0}
+  .fields label.check small{color:var(--ink-3);font-size:12px}
   .it-amt{text-align:right;font-weight:650;font-variant-numeric:tabular-nums;white-space:nowrap}
   .it-amt .tbd{color:var(--ink-3);font-weight:400}
   .st{font-size:12px;font-weight:600;white-space:nowrap}
@@ -306,6 +320,10 @@
     .tabs button{flex:1;padding:7px 4px;white-space:nowrap}
     #addBtn{order:7;width:40px;height:38px;padding:0;font-size:18px}
     .filters input[type=search]{flex-basis:100%}
+    .it-part{flex-wrap:wrap;gap:4px;font-size:11px;white-space:nowrap;letter-spacing:-.2px}
+    .it-part .bar{flex:0 0 100%}
+    .frow.range{flex-wrap:wrap}
+    .frow.range input[data-f=s]{flex-basis:100%}
     .mbars{height:56px}
     #addBtn .add-t{display:none}
     .hero .h-v{font-size:30px}
@@ -412,7 +430,7 @@
     </div>
     <div class="card">
       <h2>每月拍攝收入</h2>
-      <p class="sub">依拍攝日歸月（沒有拍攝日則用同年度的入款日）。點柱子可看當月明細</p>
+      <p class="sub">依拍攝日歸月（沒有拍攝日則用同年度的入款日）；分期收款依每次入款的日期。點柱子可看當月明細</p>
       <div class="legend"><span><i style="background:var(--s1)"></i>已收款</span><span><i style="background:var(--s2)"></i>尚未匯款</span></div>
       <div class="chart-box" id="ch-month"></div>
       <div class="foot-note" id="month-note"></div>
@@ -472,9 +490,11 @@
       <label>金額<input name="amount" type="number" min="0" step="1" placeholder="未定可留空"></label>
       <label><span id="personLabel">負責人</span><input name="person" list="people"></label>
       <label>帳本年度<select name="year" id="fYear"></select></label>
-      <label>狀態<div class="seg" id="seg"><button type="button" data-v="0"></button><button type="button" data-v="1"></button></div></label>
-      <label>拍攝日<input name="shootDate" type="date"></label>
-      <label><span id="paidLabel">入款日期</span><input name="paidDate" type="date"></label>
+      <label id="segWrap">狀態<div class="seg" id="seg"><button type="button" data-v="0"></button><button type="button" data-v="1"></button></div></label>
+      <label class="full check"><input type="checkbox" name="yearly"><span>年度專案 <small>橫跨整年，不歸到某個月</small></span></label>
+      <div class="fgroup"><span>拍攝日</span><div id="dateRows" class="fgroup"></div><button type="button" class="btn sm add" id="addDate">＋ 再加一個拍攝日</button></div>
+      <label class="full" id="paidWrap"><span id="paidLabel">入款日期</span><input name="paidDate" type="date"></label>
+      <div class="fgroup"><span id="payLabel" class="hidden"></span><div id="payRows" class="fgroup"></div><div class="prog hidden" id="payProg"></div><button type="button" class="btn sm add" id="addPay"></button></div>
       <label class="full">附註<textarea name="note" rows="3"></textarea></label>
     </div>
     <div class="actions">
@@ -489,6 +509,10 @@
   <form method="dialog" id="markForm">
     <h3 id="markTitle"></h3>
     <div class="mark-info" id="markInfo"></div>
+    <div id="markAmt">
+      <label class="radio"><input type="radio" name="how" value="all" checked><span id="markAllTxt"></span></label>
+      <label class="radio"><input type="radio" name="how" value="part"><span id="markPartTxt" style="white-space:nowrap"></span><input type="number" name="part" min="1" step="1" inputmode="numeric" placeholder="這次的金額" style="min-width:0;flex:1"></label>
+    </div>
     <div class="mark-q"><span id="markDateLabel">入款日期</span></div>
     <label class="radio"><input type="radio" name="when" value="today" checked> 今天<span class="muted">（<span id="todayTxt"></span>）</span></label>
     <label class="radio"><input type="radio" name="when" value="other"> 其他日期 <input type="date" name="other"></label>
@@ -553,8 +577,49 @@ let db = { income: [], payable: [] };
 let cloud = null, cloudState = 'loading';           // loading | ok | stale | none | error
 const loaded = { income: false, payable: false };
 let pending = 0, writeErr = false, bulkMsg = '';
+/* 年度專案、多個拍攝日、分期：用看得懂的文字存在「附註」欄最後幾行，表格不用加欄位。
+   【年度專案】／【拍攝日】2026-07-13~2026-07-17、2026-08-25／【分期】2026-03-05 $50000、… */
+const ISO = /^\d{4}-\d{2}-\d{2}$/;
+const byStart = (a, b) => a.s.localeCompare(b.s) || (a.e || '').localeCompare(b.e || '');
+const byDay = (a, b) => a.d.localeCompare(b.d);
+const cleanDates = l => (Array.isArray(l) ? l : []).filter(x => x && ISO.test(x.s)).map(x => ISO.test(x.e) && x.e > x.s ? { s: x.s, e: x.e } : { s: x.s }).sort(byStart);
+const cleanPays = l => (Array.isArray(l) ? l : []).filter(x => x && ISO.test(x.d) && Number(x.a) > 0).map(x => ({ d: x.d, a: Number(x.a) })).sort(byDay);
+function unpack(raw){
+  const r = { ...raw }; let D = null, P = null, yearly = !!r.yearly;
+  const rest = String(r.note || '').split('\n').filter(line => {
+    const t = line.trim();
+    if (t === '【年度專案】') { yearly = true; return false; }
+    const m = t.match(/^【(拍攝日|分期)】(.+)$/); if (!m) return true;
+    const parts = m[2].split('、').map(x => x.trim());
+    if (m[1] === '拍攝日') {
+      const l = parts.map(x => x.match(/^(\d{4}-\d{2}-\d{2})(?:~(\d{4}-\d{2}-\d{2}))?$/));
+      if (!l.every(Boolean)) return true;      // 看不懂就原樣留在附註，不要弄丟
+      D = (D || []).concat(l.map(x => ({ s: x[1], e: x[2] })));
+    } else {
+      const l = parts.map(x => x.match(/^(\d{4}-\d{2}-\d{2})\s*\$?([\d,]+(?:\.\d+)?)$/));
+      if (!l.every(Boolean)) return true;
+      P = (P || []).concat(l.map(x => ({ d: x[1], a: Number(x[2].replace(/,/g, '')) })));
+    }
+    return false;
+  });
+  const sd = r.shootDate || '';
+  D = cleanDates(D || r.dates);
+  if (!D.length && sd) D = cleanDates([{ s: sd }]);
+  else if (D.length && sd && sd !== D[0].s) { D[0] = { s: sd, e: D[0].e }; D = cleanDates(D); }   // 直接在表格改了拍攝日
+  r.yearly = yearly; r.dates = D; r.pays = cleanPays(P || r.pays);
+  r.shootDate = D[0]?.s || sd; r.note = rest.join('\n').trim();
+  return r;
+}
+function packNote(r){
+  const D = r.dates || [], P = r.pays || [], out = [];
+  if (r.note) out.push(r.note);
+  if (r.yearly) out.push('【年度專案】');
+  if (D.length > 1 || D[0]?.e) out.push('【拍攝日】' + D.map(x => x.e ? `${x.s}~${x.e}` : x.s).join('、'));
+  if (P.length) out.push('【分期】' + P.map(x => `${x.d} $${x.a}`).join('、'));
+  return out.join('\n');
+}
 const bodyOf = r => ({ id: r.id, year: r.year, name: r.name, amount: r.amount ?? null, person: r.person || '', done: !!r.done,
-  shootDate: r.shootDate || '', paidDate: r.paidDate || '', note: r.note || '', ord: r.ord ?? 0 });
+  shootDate: r.shootDate || '', paidDate: r.paidDate || '', note: packNote(r), ord: r.ord ?? 0 });
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const apiUrl = () => (API_URL.startsWith('https://') ? API_URL : sget(API_KEY)) || '';
 
@@ -620,8 +685,8 @@ function setSync(){
 function applyList(j){
   let changed = false;
   for (const kind of ['income', 'payable']) {
-    const next = (j[kind] || []).map(r => ({ ...r })).sort((a, b) => (a.ord ?? 0) - (b.ord ?? 0));
-    if (JSON.stringify(next) !== JSON.stringify(db[kind].map(bodyOf))) { db[kind] = next; changed = true; }
+    const next = (j[kind] || []).map(unpack).sort((a, b) => (a.ord ?? 0) - (b.ord ?? 0));
+    if (JSON.stringify(next.map(bodyOf)) !== JSON.stringify(db[kind].map(bodyOf))) { db[kind] = next; changed = true; }
     loaded[kind] = true;
   }
   return changed;
@@ -704,7 +769,17 @@ const fmt = n => n == null ? '' : showAmt ? '$' + Math.round(n).toLocaleString('
 const fmtK = v => !showAmt ? '•••' : v >= 10000 ? (Math.round(v / 1000) / 10) + ' 萬' : Math.round(v).toLocaleString();
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const today = () => { const d = new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };
-const sum = rows => rows.reduce((a, r) => a + (r.amount || 0), 0);
+const paySum = r => (r.pays || []).reduce((a, x) => a + x.a, 0);
+const totalOf = r => r.amount ?? paySum(r);
+/** 已經收到（付出）的部分；沒有分期就看狀態 */
+const gotOf = r => r.done ? totalOf(r) : Math.min(paySum(r), totalOf(r));
+const dueOf = r => totalOf(r) - gotOf(r);
+const sum = rows => rows.reduce((a, r) => a + totalOf(r), 0);
+const got = rows => rows.reduce((a, r) => a + gotOf(r), 0);
+const due = rows => rows.reduce((a, r) => a + dueOf(r), 0);
+/** 逾期和入帳天數從最後一個拍攝日開始算 */
+const lastShoot = r => (r.dates || []).reduce((m, x) => (x.e || x.s) > m ? (x.e || x.s) : m, r.shootDate || '');
+const isLate = r => !r.done && !!lastShoot(r) && daysSince(lastShoot(r)) > LATE_DAYS;
 const daysSince = iso => Math.floor((new Date(today()) - new Date(iso)) / 864e5);
 const hue = s => { let h = 0; for (const ch of String(s)) h = (h * 31 + ch.codePointAt(0)) >>> 0; return [210, 25, 150, 280, 340, 190, 45, 110, 255, 0][h % 10]; };
 const chip = p => p ? `<span class="person" style="--h:${hue(p)}">${esc(p)}</span>` : '<span class="muted">—</span>';
@@ -715,6 +790,23 @@ function monthOf(r){
   if (r.paidDate && +r.paidDate.slice(0, 4) === r.year) return r.paidDate.slice(0, 7);
   return null;
 }
+
+/** 每一筆錢放進哪個月：分期照每次的日期，其他照案子的月份；年度專案沒有分期日期的部分不放進月份 */
+function partsOf(r){
+  const out = []; let g = gotOf(r); const home = r.yearly ? null : monthOf(r);
+  (r.pays || []).forEach(x => { const v = Math.min(x.a, g); if (v > 0) { out.push({ k: x.d.slice(0, 7), d: v, o: 0 }); g -= v; } });
+  if (g > 0 || dueOf(r) > 0) out.push({ k: home, d: g, o: dueOf(r) });
+  return out;
+}
+function byMonth(rows){
+  const m = {}; let yearly = 0, undated = 0, n = 0;
+  rows.forEach(r => partsOf(r).forEach(x => {
+    if (!x.k) { if (r.yearly) yearly += x.d + x.o; else { undated += x.d + x.o; n++; } return; }
+    const c = (m[x.k] ||= { d: 0, o: 0 }); c.d += x.d; c.o += x.o;
+  }));
+  return { m, yearly, undated, n };
+}
+const inMonth = (r, k) => (!r.yearly && monthOf(r) === k) || partsOf(r).some(x => x.k === k);
 
 /* ---------- 主題 ---------- */
 function setTheme(id){
@@ -772,33 +864,32 @@ function renderOverview(){
   const recv = inc.filter(r => r.done), wait = inc.filter(r => !r.done);
   const paid = pay.filter(r => r.done), owe = pay.filter(r => !r.done);
   const tbd = wait.filter(r => r.amount == null).length;
-  $('#k-recv').textContent = fmt(sum(recv));  $('#k-recv-m').textContent = `${recv.length} 筆`;
-  $('#k-wait').textContent = fmt(sum(wait));  $('#k-wait-m').textContent = `${wait.length} 筆` + (tbd ? `，其中 ${tbd} 筆金額未定` : '');
-  $('#k-owe').textContent = fmt(sum(owe));    $('#k-owe-m').textContent = `${owe.length} 筆，已付 ${fmt(sum(paid))}`;
+  $('#k-recv').textContent = fmt(got(inc));  $('#k-recv-m').textContent = `${recv.length} 筆`;
+  $('#k-wait').textContent = fmt(due(inc));  $('#k-wait-m').textContent = `${wait.length} 筆` + (tbd ? `，其中 ${tbd} 筆金額未定` : '');
+  $('#k-owe').textContent = fmt(due(pay));    $('#k-owe-m').textContent = `${owe.length} 筆，已付 ${fmt(got(pay))}`;
   $('#k-net').textContent = fmt(sum(inc)); $('#k-net-m').textContent = `款項全部收齊後的實拿總額` + (tbd ? `（不含 ${tbd} 筆未定金額）` : '');
 
   const meter = (el, a, b) => { const t = a + b || 1; $(el).innerHTML = `<i style="width:${a/t*100}%;background:var(--s1)"></i><i style="width:${b/t*100}%;background:var(--s2)"></i>`; };
-  meter('#prog-in', sum(recv), sum(wait)); meter('#prog-out', sum(paid), sum(owe));
+  meter('#prog-in', got(inc), due(inc)); meter('#prog-out', got(pay), due(pay));
   const pct = (a, b) => Math.round(a / ((a + b) || 1) * 100);
-  const lag = inc.filter(r => r.done && r.shootDate && r.paidDate && r.paidDate >= r.shootDate).map(r => daysSince(r.shootDate) - daysSince(r.paidDate));
-  $('#prog-sub').textContent = `已收 ${pct(sum(recv), sum(wait))}%` + (lag.length ? `・從拍攝到入款平均 ${Math.round(lag.reduce((a,b)=>a+b,0)/lag.length)} 天（${lag.length} 筆有完整日期）` : '');
-  $('#prog2-sub').textContent = `已付 ${pct(sum(paid), sum(owe))}%・還有 ${owe.length} 筆待付`;
+  const lag = inc.filter(r => r.done && lastShoot(r) && r.paidDate && r.paidDate >= lastShoot(r)).map(r => daysSince(lastShoot(r)) - daysSince(r.paidDate));
+  $('#prog-sub').textContent = `已收 ${pct(got(inc), due(inc))}%` + (lag.length ? `・從拍攝到入款平均 ${Math.round(lag.reduce((a,b)=>a+b,0)/lag.length)} 天（${lag.length} 筆有完整日期）` : '');
+  $('#prog2-sub').textContent = `已付 ${pct(got(pay), due(pay))}%・還有 ${owe.length} 筆待付`;
 
   renderMonthChart(inc);
   renderRankChart('#ch-client', inc, 'income');
   renderRankChart('#ch-partner', pay, 'payable');
   renderYearChart();
 
-  const late = inc.filter(r => !r.done && r.shootDate && daysSince(r.shootDate) > LATE_DAYS).sort((a, b) => a.shootDate.localeCompare(b.shootDate));
+  const late = inc.filter(isLate).sort((a, b) => lastShoot(a).localeCompare(lastShoot(b)));
   $('#l-late').innerHTML = late.length ? `<table class="late-tbl"><tbody>` +
-    late.map(r => `<tr data-kind="income" data-id="${r.id}"><td style="font-weight:600">${esc(r.name)}</td><td>${chip(r.person)}</td><td><span class="pill late">${daysSince(r.shootDate)} 天</span></td><td style="text-align:right;font-weight:650">${r.amount == null ? '<span class="muted">未定</span>' : fmt(r.amount)}</td></tr>`).join('') +
+    late.map(r => `<tr data-kind="income" data-id="${r.id}"><td style="font-weight:600">${esc(r.name)}</td><td>${chip(r.person)}</td><td><span class="pill late">${daysSince(lastShoot(r))} 天</span></td><td style="text-align:right;font-weight:650">${r.amount == null ? '<span class="muted">未定</span>' : fmt(dueOf(r))}</td></tr>`).join('') +
     `</tbody></table>` : '<div class="empty">沒有逾期未收的案子 🎉</div>';
 }
 
 function renderMonthChart(inc){
-  const m = {}; let skipped = 0;
-  inc.forEach(r => { const k = monthOf(r); if (!k || r.amount == null) { if (r.amount != null) skipped++; return; } (m[k] ||= { recv:0, wait:0 })[r.done ? 'recv' : 'wait'] += r.amount; });
-  $('#month-note').textContent = skipped ? `另有 ${skipped} 筆沒有填拍攝日，無法放進月份（共 ${fmt(sum(inc.filter(r => !monthOf(r))))}）。` : '';
+  const B0 = byMonth(inc), m = {}; Object.entries(B0.m).forEach(([k, v]) => m[k] = { recv: v.d, wait: v.o });
+  $('#month-note').textContent = [B0.yearly ? `另有年度專案 ${fmt(B0.yearly)}，不歸到某個月。` : '', B0.undated ? `另有 ${B0.n} 筆沒有填拍攝日，無法放進月份（共 ${fmt(B0.undated)}）。` : ''].join('');
   let keys = Object.keys(m).sort(); const box = $('#ch-month');
   if (!keys.length) { box.innerHTML = '<div class="empty">沒有資料</div>'; return; }
   const all = []; let [y, mo] = keys[0].split('-').map(Number); const [ey, em] = keys.at(-1).split('-').map(Number);
@@ -828,7 +919,7 @@ function renderMonthChart(inc){
 
 function renderRankChart(sel, rows, kind){
   const g = {};
-  rows.forEach(r => { const k = r.person || '（未填）'; const o = (g[k] ||= { done:0, open:0, n:0 }); o[r.done ? 'done' : 'open'] += r.amount || 0; o.n++; });
+  rows.forEach(r => { const k = r.person || '（未填）'; const o = (g[k] ||= { done:0, open:0, n:0 }); o.done += gotOf(r); o.open += dueOf(r); o.n++; });
   const arr = Object.entries(g).sort((a, b) => (b[1].done + b[1].open) - (a[1].done + a[1].open)).slice(0, 10);
   const box = $(sel); if (!arr.length) { box.innerHTML = '<div class="empty">沒有資料</div>'; return; }
   const K = KINDS[kind], W = Math.max(300, box.clientWidth || 560), rowH = 30, L = W < 420 ? 88 : 110, R = 56, H = arr.length * rowH + 4;
@@ -882,20 +973,21 @@ function filteredRows(){
     (!q || [r.name, r.person, r.note].join(' ').toLowerCase().includes(q)) &&
     (st === 'all' || String(r.done) === st) &&
     (ps === 'all' || (r.person || '（未填）') === ps) &&
-    (!monthFilter || monthOf(r) === monthFilter));
+    (!monthFilter || inMonth(r, monthFilter)));
 }
 // 圓圈裡的字：案子名稱的第一個中文字或英文字母
 const initial = name => { const t = String(name || ''), m = t.match(/[㐀-鿿]/) || t.match(/[A-Za-z]/); return m ? m[0].toUpperCase() : (t.trim()[0] || '?'); };
 const md = iso => iso ? `${+iso.slice(5, 7)}/${+iso.slice(8, 10)}` : '';
-const avgLag = rows => { const l = rows.filter(r => r.done && r.shootDate && r.paidDate && r.paidDate >= r.shootDate).map(r => daysSince(r.shootDate) - daysSince(r.paidDate)); return l.length ? Math.round(l.reduce((a, b) => a + b, 0) / l.length) : null; };
+const span = x => !x.e ? md(x.s) : x.e.slice(0, 7) === x.s.slice(0, 7) ? `${md(x.s)}–${+x.e.slice(8)}` : `${md(x.s)}–${md(x.e)}`;
+const avgLag = rows => { const l = rows.filter(r => r.done && lastShoot(r) && r.paidDate && r.paidDate >= lastShoot(r)).map(r => daysSince(lastShoot(r)) - daysSince(r.paidDate)); return l.length ? Math.round(l.reduce((a, b) => a + b, 0) / l.length) : null; };
 
 function renderSide(){
   const isInc = tab === 'income', all = db[tab].filter(inYear), done = all.filter(r => r.done), open = all.filter(r => !r.done);
-  const a = sum(done), b = sum(open), pct = Math.round(a / ((a + b) || 1) * 100);
+  const a = got(all), b = due(all), pct = Math.round(a / ((a + b) || 1) * 100);
   let pair;
   if (isInc) {
-    const owe = sum(db.payable.filter(inYear).filter(r => !r.done));
-    const late = open.filter(r => r.shootDate && daysSince(r.shootDate) > LATE_DAYS).length;
+    const owe = due(db.payable.filter(inYear));
+    const late = open.filter(isLate).length;
     const lag = avgLag(done);
     var meta = `已收 ${pct}%` + (lag != null ? ` · 平均 ${lag} 天入帳` : '');
     pair = `<div><div class="lbl">待付夥伴</div><b>${fmt(owe)}</b></div><div><div class="lbl">逾期案子</div><b class="${late ? 'crit' : ''}">${late} 筆</b></div>`;
@@ -904,11 +996,13 @@ function renderSide(){
     pair = `<div><div class="lbl">合計</div><b>${fmt(a + b)}</b></div><div><div class="lbl">未付</div><b>${open.length} 筆</b></div>`;
   }
   // 每月小圖：選了年度就顯示 1–12 月，全部年度就顯示最近 12 個月
-  const m = {};
-  all.forEach(r => { const k = monthOf(r); if (k && r.amount != null) (m[k] ||= { d:0, o:0 })[r.done ? 'd' : 'o'] += r.amount; });
+  const B0 = byMonth(all), m = B0.m;
   let keys;
   if ($('#year').value !== 'all') keys = Array.from({ length: 12 }, (_, i) => `${$('#year').value}-${String(i + 1).padStart(2, '0')}`);
   else keys = Object.keys(m).sort().slice(-12);
+  // 小圖沒畫到的錢寫在下面，加起來才對得上總額
+  const other = B0.undated + ($('#year').value === 'all' ? 0 : Object.keys(m).filter(k => !keys.includes(k)).reduce((t, k) => t + m[k].d + m[k].o, 0));
+  const miss = [B0.yearly ? `另有年度專案 ${fmt(B0.yearly)}` : '', other ? `沒有日期或在其他年份 ${fmt(other)}` : ''].filter(Boolean).join('<br>');
   const max = Math.max(1, ...keys.map(k => (m[k]?.d || 0) + (m[k]?.o || 0)));
   const bars = keys.map(k => { const v = m[k] || { d:0, o:0 };
     return `<div class="mb ${monthFilter === k ? 'on' : ''}" data-month="${k}" title="${+k.slice(5)} 月">` +
@@ -922,20 +1016,21 @@ function renderSide(){
     `<div class="big"><div class="lbl">${isInc ? '實拿（已收）' : '已付給夥伴'}</div><div class="val">${fmt(a)}</div></div>` +
     `<div class="pair">${pair}</div>` +
     (keys.length ? `<div class="mini"><div class="lbl">每月${isInc ? '收入' : '支出'}・點柱子只看那個月</div><div class="mbars">${bars}</div>` +
-      `<div class="mlabels">${keys.map(k => `<span>${+k.slice(5)}</span>`).join('')}</div></div>` : '');
+      `<div class="mlabels">${keys.map(k => `<span>${+k.slice(5)}</span>`).join('')}</div>${miss ? `<div class="foot-note">${miss}</div>` : ''}</div>` : '');
 }
 
 function itemHTML(r, K, showYr){
-  const age = !r.done && r.shootDate ? Math.max(0, daysSince(r.shootDate)) : null;
+  const ls0 = lastShoot(r), age = !r.done && ls0 && daysSince(ls0) >= 0 ? daysSince(ls0) : null;
   const late = age != null && age > LATE_DAYS;
   const st = r.done ? `<span class="st ok">✓ ${K.syes}</span>`
     : late ? `<span class="st late">逾期 ${age} 天</span>`
     : `<span class="st wait">${K.sno}${age != null ? ` ${age} 天` : ''}</span>`;
-  const sub = [r.person, r.shootDate ? `${md(r.shootDate)} 拍攝` : '', r.done && r.paidDate ? `${md(r.paidDate)} ${tab === 'income' ? '入帳' : '付款'}` : '',
+  const sub = [r.person, r.dates.length ? `${r.dates.map(span).join('、')} 拍攝` : '', r.pays.length > 1 ? `分 ${r.pays.length} 次${tab === 'income' ? '入帳' : '付款'}` : '', r.done && r.paidDate ? `${r.pays.length > 1 ? '最後 ' : ''}${md(r.paidDate)} ${tab === 'income' ? '入帳' : '付款'}` : '',
     showYr ? `${r.year} 年度` : ''].filter(Boolean).map(esc).join(' · ');
+  const part = !r.done && r.pays.length ? `<div class="it-part"><span class="bar"><i style="width:${gotOf(r) / (totalOf(r) || 1) * 100}%"></i></span><span>${K.syes} ${fmt(gotOf(r))}${r.amount == null ? '' : ` · 還差 ${fmt(dueOf(r))}`}</span></div>` : '';
   return `<div class="item" data-kind="${tab}" data-id="${r.id}">
     <div class="av" style="--h:${hue(r.name)}">${esc(initial(r.name))}</div>
-    <div class="it-main"><div class="it-name">${esc(r.name)}</div>${sub ? `<div class="it-sub">${sub}</div>` : ''}${r.note ? `<div class="it-note" title="${esc(r.note)}">${esc(r.note.replace(/\s*\n\s*/g, '　'))}</div>` : ''}</div>
+    <div class="it-main"><div class="it-name">${esc(r.name)}</div>${sub ? `<div class="it-sub">${sub}</div>` : ''}${part}${r.note ? `<div class="it-note" title="${esc(r.note)}">${esc(r.note.replace(/\s*\n\s*/g, '　'))}</div>` : ''}</div>
     <div class="it-amt">${r.amount == null ? '<span class="tbd">未定</span>' : fmt(r.amount)}</div>
     <div class="it-st">${st}</div>
     <div class="it-act">${r.done ? '' : `<button type="button" class="btn sm mark" data-quick="${r.id}">${K.smark}</button>`}</div>
@@ -947,12 +1042,12 @@ function renderTable(){
   renderSide();
   $('#mfilter').innerHTML = monthFilter ? `<div class="mfilter">只看 ${+monthFilter.slice(0, 4)} 年 ${+monthFilter.slice(5)} 月 <button class="btn sm" id="clearMonth">顯示全部</button></div>` : '';
   const groups = new Map();
-  filteredRows().forEach(r => { const k = monthOf(r) || ''; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(r); });
+  filteredRows().forEach(r => { const k = r.yearly ? 'Y' : monthOf(r) || ''; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(r); });
   const keys = [...groups.keys()].sort((a, b) => !a ? 1 : !b ? -1 : b.localeCompare(a));
-  const dateOf = r => r.shootDate || r.paidDate || '';
+  const dateOf = r => lastShoot(r) || r.paidDate || '';   // 'Y' 排在數字後面，倒序時年度專案會在最上面
   $('#list').innerHTML = keys.length ? keys.map(k => {
     const rows = groups.get(k).sort((a, b) => dateOf(b).localeCompare(dateOf(a)) || (a.ord ?? 0) - (b.ord ?? 0));
-    const title = k ? `<b>${+k.slice(5)} 月</b>${showYr || k.slice(0, 4) !== sel ? `<small>${k.slice(0, 4)}</small>` : ''}` : '<b>沒有日期</b>';
+    const title = k === 'Y' ? '<b>年度專案</b>' : k ? `<b>${+k.slice(5)} 月</b>${showYr || k.slice(0, 4) !== sel ? `<small>${k.slice(0, 4)}</small>` : ''}` : '<b>沒有日期</b>';
     return `<div class="mgroup"><div class="mhead"><span>${title}</span><span class="tot">${rows.length} 筆 · ${fmt(sum(rows))}</span></div>` +
       rows.map(r => itemHTML(r, K, showYr)).join('') + `</div>`;
   }).join('') : '<div class="empty">沒有符合的紀錄</div>';
@@ -973,12 +1068,18 @@ function openMark(id){
   const K = KINDS[tab]; marking = { kind: tab, id };
   $('#markTitle').textContent = `確認${K.mark.replace('標記', '')}？`;
   $('#markInfo').innerHTML = `<b>${esc(r.name)}</b>　${chip(r.person)}　<b>${r.amount == null ? '金額未定' : fmt(r.amount)}</b>`;
+  const has = r.pays.length > 0, verb = tab === 'income' ? '收' : '付';
+  $('#markAmt').classList.toggle('hidden', r.amount == null);
+  $('#markAllTxt').textContent = `${has ? '剩下的全部' : '全部'}${verb}${verb === '收' ? '到' : '清'}（${fmt(dueOf(r))}）`;
+  $('#markPartTxt').textContent = `只${verb}一部分`;
+  $('#markForm').how.value = 'all'; $('#markForm').part.value = '';
   $('#markDateLabel').textContent = K.paid;
   $('#todayTxt').textContent = today();
   const f = $('#markForm'); f.when.value = 'today'; f.other.value = today();
   $('#markErr').textContent = '';
   $('#markDlg').showModal();
 }
+['focus', 'input'].forEach(ev => $('#markForm').part.addEventListener(ev, () => $('#markForm').how.value = 'part'));
 $('#markForm').other.addEventListener('focus', () => $('#markForm').when.value = 'other');
 $('#markForm').other.addEventListener('input', () => $('#markForm').when.value = 'other');
 $('#markCancel').onclick = () => $('#markDlg').close();
@@ -986,9 +1087,17 @@ $('#markOk').onclick = () => {
   const f = $('#markForm'); let d = today();
   if (f.when.value === 'other') { d = f.other.value; if (!d) { $('#markErr').textContent = '請選擇日期'; f.other.focus(); return; } }
   const { kind, id } = marking, r = db[kind].find(x => x.id === id), K = KINDS[kind];
-  $('#markDlg').close(); if (!r) return;
-  r.done = true; r.paidDate = d;
-  writeRec(kind, r); render(); toast(`「${r.name}」${K.yes}（${d}）`);
+  if (!r) { $('#markDlg').close(); return; }
+  const rest = dueOf(r); let v = rest;
+  if (r.amount != null && f.how.value === 'part') {
+    v = Number(f.part.value);
+    if (!(v > 0)) { $('#markErr').textContent = '請填這次的金額'; f.part.focus(); return; }
+    if (v > rest) { $('#markErr').textContent = '比還差的金額多，請檢查'; f.part.focus(); return; }
+  }
+  $('#markDlg').close();
+  if (r.pays.length || v < rest) { if (v > 0) r.pays = cleanPays([...r.pays, { d, a: v }]); }
+  r.done = v >= rest; r.paidDate = r.done ? (r.pays.length ? r.pays.at(-1).d : d) : '';
+  writeRec(kind, r); render(); toast(r.done ? `「${r.name}」${K.yes}（${d}）` : `「${r.name}」已記一次${kind === 'income' ? '入款' : '付款'}`);
 };
 
 /* ---------- 導覽 ---------- */
@@ -1014,6 +1123,26 @@ function render(){
 /* ---------- 編輯視窗 ---------- */
 let segVal = false;
 function setSeg(v){ segVal = v; document.querySelectorAll('#seg button').forEach(b => b.classList.toggle('on', (b.dataset.v === '1') === v)); }
+let dRows = [], pRows = [];
+function drawDates(){
+  $('#dateRows').innerHTML = dRows.map((x, i) => `<div class="frow${x.e !== undefined ? ' range' : ''}" data-i="${i}"><input type="date" data-f="s" value="${x.s || ''}" aria-label="拍攝日">` +
+    (x.e !== undefined ? `<span>到</span><input type="date" data-f="e" value="${x.e || ''}" aria-label="結束日">` : `<button type="button" class="btn sm" data-multi>連續多天</button>`) +
+    (dRows.length > 1 || x.e !== undefined ? `<button type="button" class="x" data-del aria-label="移除">✕</button>` : '') + `</div>`).join('');
+}
+function drawPays(){
+  const isInc = editing.kind === 'income', on = pRows.length > 0;
+  $('#payLabel').textContent = isInc ? '分期入款' : '分期付款'; $('#payLabel').classList.toggle('hidden', !on);
+  $('#paidWrap').classList.toggle('hidden', on); $('#segWrap').classList.toggle('hidden', on);
+  $('#addPay').textContent = on ? `＋ 再加一次${isInc ? '入款' : '付款'}` : `＋ 分期${isInc ? '收款' : '付款'}`;
+  $('#payRows').innerHTML = pRows.map((x, i) => `<div class="frow" data-i="${i}"><input type="date" data-f="d" value="${x.d || ''}" aria-label="日期"><input type="number" data-f="a" min="1" step="1" inputmode="numeric" value="${x.a ?? ''}" placeholder="這次的金額" aria-label="金額"><button type="button" class="x" data-del aria-label="移除">✕</button></div>`).join('');
+  payProg();
+}
+function payProg(){
+  const el = $('#payProg'), raw = $('#form').amount.value, w = editing.kind === 'income' ? '收' : '付', n = v => '$' + Math.round(v).toLocaleString('en-US');
+  const t = pRows.reduce((a, x) => a + (Number(x.a) || 0), 0), left = Number(raw) - t;
+  el.classList.toggle('hidden', !pRows.length); el.classList.toggle('bad', raw !== '' && left < 0);
+  el.textContent = raw === '' ? `已${w} ${n(t)}（總金額還沒填）` : left < 0 ? `加起來比總金額多 ${n(-left)}` : left === 0 ? `✓ 已${w}齊 ${n(t)}` : `已${w} ${n(t)}，還差 ${n(left)}`;
+}
 function openEditor(kind, id){
   const K = KINDS[kind], r = id ? db[kind].find(x => x.id === id) : null;
   editing = { kind, id };
@@ -1026,13 +1155,30 @@ function openEditor(kind, id){
   const sel = $('#year').value;
   f.year.value = r?.year ?? (sel !== 'all' ? sel : thisYear);
   f.name.value = r?.name || ''; f.amount.value = r?.amount ?? ''; f.person.value = r?.person || '';
-  f.shootDate.value = r?.shootDate || (r ? '' : today()); f.paidDate.value = r?.paidDate || ''; f.note.value = r?.note || '';
-  setSeg(!!r?.done);
+  f.yearly.checked = !!r?.yearly;
+  dRows = r ? r.dates.map(x => ({ ...x })) : [{ s: today() }]; if (!dRows.length) dRows = [{ s: '' }];
+  pRows = r ? r.pays.map(x => ({ ...x })) : [];
+  f.paidDate.value = r?.paidDate || ''; f.note.value = r?.note || '';
+  setSeg(!!r?.done); drawDates(); drawPays();
   $('#people').innerHTML = [...new Set(db[kind].map(x => x.person).filter(Boolean))].map(p => `<option value="${esc(p)}">`).join('');
   $('#delBtn').classList.toggle('hidden', !r);
   $('#dlg').showModal(); if (matchMedia('(hover: hover) and (pointer: fine)').matches) f.name.focus(); else document.activeElement.blur();
 }
-$('#form').shootDate.addEventListener('change', e => { const y = e.target.value.slice(0, 4); if (y && [...$('#fYear').options].some(o => o.value === y) && !editing.id) $('#fYear').value = y; });
+const rowOf = (e, list) => list[+e.target.closest('.frow')?.dataset.i];
+$('#dateRows').addEventListener('input', e => { const x = rowOf(e, dRows); if (x && e.target.dataset.f) x[e.target.dataset.f] = e.target.value; });
+$('#dateRows').addEventListener('change', e => { const y = (dRows[0].s || '').slice(0, 4); if (e.target.dataset.f === 's' && y && [...$('#fYear').options].some(o => o.value === y) && !editing.id) $('#fYear').value = y; });
+$('#dateRows').addEventListener('click', e => {
+  const x = rowOf(e, dRows); if (!x) return;
+  if (e.target.closest('[data-multi]')) x.e = '';
+  else if (e.target.closest('[data-del]')) { if (dRows.length > 1) dRows.splice(dRows.indexOf(x), 1); else delete x.e; }
+  else return;
+  drawDates();
+});
+$('#addDate').onclick = () => { dRows.push({ s: '' }); drawDates(); };
+$('#payRows').addEventListener('input', e => { const x = rowOf(e, pRows); if (x && e.target.dataset.f) { x[e.target.dataset.f] = e.target.value; payProg(); } });
+$('#payRows').addEventListener('click', e => { const x = rowOf(e, pRows); if (x && e.target.closest('[data-del]')) { pRows.splice(pRows.indexOf(x), 1); if (!pRows.length) { setSeg(false); $('#form').paidDate.value = ''; } drawPays(); } });
+$('#addPay').onclick = () => { pRows.push({ d: !pRows.length && $('#form').paidDate.value || today(), a: '' }); drawPays(); };
+$('#form').amount.addEventListener('input', payProg);
 document.querySelectorAll('#seg button').forEach(b => b.onclick = () => {
   setSeg(b.dataset.v === '1');
   if (segVal && !$('#form').paidDate.value) $('#form').paidDate.value = today();
@@ -1040,8 +1186,15 @@ document.querySelectorAll('#seg button').forEach(b => b.onclick = () => {
 $('#saveBtn').onclick = () => {
   const f = $('#form'), { kind, id } = editing;
   if (!f.name.value.trim()) { f.name.focus(); toast('請填拍攝名稱'); return; }
-  const data = { year: Number(f.year.value), name: f.name.value.trim(), amount: f.amount.value === '' ? null : Number(f.amount.value),
-    person: f.person.value.trim(), done: segVal, shootDate: f.shootDate.value, paidDate: f.paidDate.value, note: f.note.value.trim() };
+  const dl = dRows.filter(x => x.s || x.e);
+  if (dl.some(x => !x.s || (x.e && x.e < x.s))) { toast('拍攝日的開始和結束日期請檢查一下'); return; }
+  if (pRows.some(x => !x.d || !(Number(x.a) > 0))) { toast('每次分期都要填日期和金額'); return; }
+  const dates = cleanDates(dl), pays = cleanPays(pRows), amount = f.amount.value === '' ? null : Number(f.amount.value), paidSum = paySum({ pays });
+  if (pays.length && amount != null && paidSum > amount) { toast('分期加起來比總金額多，請檢查'); return; }
+  const done = pays.length ? amount != null && paidSum >= amount : segVal;
+  const data = { year: Number(f.year.value), name: f.name.value.trim(), amount,
+    person: f.person.value.trim(), done, yearly: f.yearly.checked, dates, pays, shootDate: dates[0]?.s || '',
+    paidDate: pays.length ? (done ? pays.at(-1).d : '') : f.paidDate.value, note: f.note.value.trim() };
   let r = id && db[kind].find(x => x.id === id);
   if (r) Object.assign(r, data); else { r = { id: uid(), ord: nextOrd(kind), ...data }; db[kind].push(r); }
   $('#dlg').close(); writeRec(kind, r); render(); toast('已儲存');
@@ -1109,7 +1262,7 @@ function toCSV(kind){
   const K = KINDS[kind];
   const cell = v => { v = String(v ?? ''); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
   return [['年度','拍攝名稱','金額','負責人','狀態','拍攝日','入款日期','附註'],
-    ...db[kind].filter(inYear).map(r => [r.year, r.name, r.amount ?? '', r.person, r.done ? K.yes : K.no, r.shootDate, r.paidDate, r.note])]
+    ...db[kind].filter(inYear).map(r => [r.year, r.name, r.amount ?? '', r.person, r.done ? K.yes : K.no, r.shootDate, r.paidDate, packNote(r)])]
     .map(row => row.map(cell).join(',')).join('\r\n');
 }
 function parseCSV(text){
@@ -1135,7 +1288,7 @@ $('#fileIn').onchange = async e => {
       if (!(await ask('用備份取代目前所有資料？', `備份裡有收入 ${d.income.length} 筆、欠款 ${d.payable.length} 筆。目前表格裡的資料會被取代。`, '取代'))) return;
       let allOk = true;
       for (const kind of ['income', 'payable']) {
-        const items = d[kind].map((r, i) => ({ ...r, id: /^[A-Za-z0-9_\-.~:@+]{1,100}$/.test(r.id || '') ? r.id : uid(), year: r.year || new Date().getFullYear(), ord: r.ord ?? i * 1000 }));
+        const items = d[kind].map((r, i) => unpack({ ...r, id: /^[A-Za-z0-9_\-.~:@+]{1,100}$/.test(r.id || '') ? r.id : uid(), year: r.year || new Date().getFullYear(), ord: r.ord ?? i * 1000 }));
         const keep = new Set(items.map(r => r.id)), dels = db[kind].filter(r => !keep.has(r.id)).map(r => r.id);
         db[kind] = items; render();
         allOk = (await bulkWrite(kind, items, dels)) && allOk;
@@ -1147,9 +1300,9 @@ $('#fileIn').onchange = async e => {
       const sel = $('#year').value, fallbackYear = sel !== 'all' ? Number(sel) : new Date().getFullYear();
       const items = rows.filter(r => (r[ix('拍攝名稱')] || '').trim() && r[ix('拍攝名稱')].trim() !== '總計').map(r => {
         const amt = (r[ix('金額')] || '').replace(/[$,\s]/g, ''), st = (r[ix('狀態')] || '').trim();
-        return { id: uid(), year: ix('年度') >= 0 && +r[ix('年度')] ? +r[ix('年度')] : fallbackYear, name: r[ix('拍攝名稱')].trim(),
+        return unpack({ id: uid(), year: ix('年度') >= 0 && +r[ix('年度')] ? +r[ix('年度')] : fallbackYear, name: r[ix('拍攝名稱')].trim(),
           amount: amt ? Number(amt) : null, person: (r[ix('負責人')] || '').trim(), done: st === '已收款' || st === '已結清',
-          shootDate: normDate(r[ix('拍攝日')]), paidDate: normDate(r[ix('入款日期')]), note: (r[ix('附註')] || '').trim() };
+          shootDate: normDate(r[ix('拍攝日')]), paidDate: normDate(r[ix('入款日期')]), note: (r[ix('附註')] || '').trim() });
       });
       const kind = /結清/.test(text) && !/已收款|尚未匯款/.test(text) ? 'payable' : 'income';
       const yrs = [...new Set(items.map(i => i.year))];
