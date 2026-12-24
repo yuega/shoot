@@ -551,7 +551,7 @@
 </div>
 
 <script>
-const APP_VER = '20261224-02';   // 每次上傳新版都要往上加，開著的 App 才會自己更新
+const APP_VER = '20261224-03';   // 每次上傳新版都要往上加，開著的 App 才會自己更新
 const KEY = 'shoot-ledger-v1', THEME_KEY = 'shoot-ledger-theme', COL_KEY = 'shoot-ledger-cols';
 const LATE_DAYS = 60;
 const THEMES = [
@@ -1331,7 +1331,7 @@ async function checkVersion(manual){
     if (document.querySelector('dialog[open]') || pending || batch || bulkMsg || /INPUT|TEXTAREA/.test(document.activeElement.tagName)) { verAt = 0; return; }
     if (sessionStorage.getItem('shoot-ledger-ver') === v) return;   // 同一版只試一次，避免一直重新載入
     sessionStorage.setItem('shoot-ledger-ver', v);
-    location.reload();
+    location.replace(location.pathname + '?v=' + v);   // 換網址才一定不會拿到舊檔
   } catch (e) {}
 }
 checkVersion();
